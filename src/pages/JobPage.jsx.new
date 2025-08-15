@@ -1,0 +1,192 @@
+import React, { useState } from 'react';
+import {
+  Box, 
+  Container, 
+  Heading, 
+  Text, 
+  Button, 
+  Flex, 
+  VStack, 
+  HStack, 
+  Tag, 
+  TagLabel, 
+  Badge, 
+  Divider, 
+  Avatar,
+  useColorModeValue
+} from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
+
+const JobPage = () => {
+  const navigate = useNavigate();
+  const bgColor = useColorModeValue('white', 'gray.800');
+  const borderColor = useColorModeValue('gray.200', 'gray.700');
+  const [isClient, setIsClient] = useState(true); // Toggle between client and freelancer view
+
+  // Simple hardcoded jobs that will always display
+  const jobs = [
+    {
+      id: 'sample1',
+      title: 'Frontend Developer',
+      description: 'We are looking for a skilled frontend developer proficient in React.js to join our team.',
+      skills: ['React', 'JavaScript', 'HTML/CSS'],
+      budget: 5000,
+      deadline: '2025-06-15',
+      postedDate: '2025-05-12',
+      client: {
+        name: 'Tech Solutions Inc.',
+        rating: 4.8
+      }
+    },
+    {
+      id: 'sample2',
+      title: 'Backend Developer',
+      description: 'Seeking a Node.js developer with experience in building RESTful APIs and working with databases.',
+      skills: ['Node.js', 'Express', 'MongoDB'],
+      budget: 6000,
+      deadline: '2025-06-20',
+      postedDate: '2025-05-10',
+      client: {
+        name: 'Digital Creations',
+        rating: 4.5
+      }
+    },
+    {
+      id: 'sample3',
+      title: 'Fullstack Developer',
+      description: 'Looking for a full stack developer who can work on both frontend and backend technologies.',
+      skills: ['React', 'Node.js', 'Express', 'MongoDB'],
+      budget: 7000,
+      deadline: '2025-06-25',
+      postedDate: '2025-05-14',
+      client: {
+        name: 'Innovative Apps',
+        rating: 4.9
+      }
+    },
+  ];
+
+  return (
+    <Box 
+      bgGradient="linear(to-br, #f7f7f7, #e5f5ec, #f0f9ff)" 
+      minH="100vh" 
+      py={10} 
+      position="relative"
+    >
+      {/* Decorative elements */}
+      <Box position="absolute" top="-10%" right="-5%" width="400px" height="400px" borderRadius="full" bg="rgba(29,191,115,0.07)" filter="blur(60px)" zIndex={0} />
+      <Box position="absolute" bottom="-10%" left="-5%" width="400px" height="400px" borderRadius="full" bg="rgba(59,130,246,0.07)" filter="blur(60px)" zIndex={0} />
+      
+      <Container maxW="container.xl" position="relative" zIndex={1}>
+        <Flex justify="space-between" align="center" mb={8}>
+          <Box>
+            <Heading as="h1" size="xl" bgGradient="linear(to-r, #1dbf73, #3B82F6)" bgClip="text">Available Jobs</Heading>
+            <Text color="gray.600" mt={1}>Find your next opportunity</Text>
+          </Box>
+          <Button 
+            colorScheme="green" 
+            onClick={() => navigate('/jobs/create')} 
+            size="lg"
+            _hover={{
+              transform: 'translateY(-2px)',
+              boxShadow: 'lg',
+            }}
+            transition="all 0.2s"
+          >
+            Post a Job
+          </Button>
+        </Flex>
+
+        {/* Toggle view */}
+        <HStack mb={6} spacing={4}>
+          <Button 
+            variant={isClient ? "solid" : "outline"} 
+            colorScheme="blue" 
+            onClick={() => setIsClient(true)}
+          >
+            Client View
+          </Button>
+          <Button 
+            variant={!isClient ? "solid" : "outline"} 
+            colorScheme="blue" 
+            onClick={() => setIsClient(false)}
+          >
+            Freelancer View
+          </Button>
+        </HStack>
+
+        {/* Jobs list */}
+        <VStack spacing={4} align="stretch">
+          {jobs.map((job) => (
+            <Box 
+              key={job.id} 
+              p={6} 
+              borderRadius="lg" 
+              bg="white" 
+              boxShadow="sm"
+              _hover={{
+                boxShadow: "md",
+                transform: "translateY(-2px)",
+              }}
+              transition="all 0.2s"
+              cursor="pointer"
+              onClick={() => navigate(`/jobs/${job.id}`)}
+            >
+              <Flex justify="space-between" align="start">
+                <Box>
+                  <Heading as="h3" size="md" color="#1dbf73">{job.title}</Heading>
+                  <HStack mt={1} spacing={2}>
+                    <Badge colorScheme="green">Remote</Badge>
+                    <Text fontSize="sm" color="gray.500">
+                      Posted {job.postedDate}
+                    </Text>
+                  </HStack>
+                </Box>
+                <Text fontWeight="bold" fontSize="lg">${job.budget}</Text>
+              </Flex>
+              
+              <Text mt={3} color="gray.700" noOfLines={2}>{job.description}</Text>
+              
+              <Flex wrap="wrap" mt={3} mb={4}>
+                {job.skills.map((skill) => (
+                  <Tag key={skill} m={1} colorScheme="blue" variant="subtle">
+                    <TagLabel>{skill}</TagLabel>
+                  </Tag>
+                ))}
+              </Flex>
+              
+              <Divider my={3} />
+              
+              <Flex justify="space-between" align="center">
+                <HStack>
+                  <Avatar size="sm" name={job.client.name} />
+                  <Box>
+                    <Text fontWeight="medium" fontSize="sm">{job.client.name}</Text>
+                    <Text fontSize="xs" color="gray.500">
+                      {job.client.rating ? `${job.client.rating} ★` : 'New Client'}
+                    </Text>
+                  </Box>
+                </HStack>
+                
+                {!isClient && (
+                  <Button 
+                    colorScheme="green" 
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/messages?client=${job.id}`);
+                    }}
+                  >
+                    Contact Client
+                  </Button>
+                )}
+              </Flex>
+            </Box>
+          ))}
+        </VStack>
+      </Container>
+    </Box>
+  );
+};
+
+export default JobPage;

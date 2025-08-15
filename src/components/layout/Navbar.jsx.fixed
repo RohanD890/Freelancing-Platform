@@ -1,0 +1,642 @@
+import React, { useState } from 'react';
+import {
+  Box,
+  Flex,
+  Text,
+  IconButton,
+  Button,
+  Stack,
+  Collapse,
+  Icon,
+  Link,
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  useColorModeValue,
+  useBreakpointValue,
+  useDisclosure,
+  Avatar,
+  Menu,
+  MenuButton,
+  MenuList,
+  MenuItem,
+  MenuDivider,
+  useColorMode,
+  InputGroup,
+  Input,
+  InputRightElement,
+  useToast,
+} from '@chakra-ui/react';
+import {
+  HamburgerIcon,
+  CloseIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  MoonIcon,
+  SunIcon,
+  SearchIcon,
+  AddIcon,
+} from '@chakra-ui/icons';
+import { FaUser, FaBriefcase, FaLaptopCode } from 'react-icons/fa';
+
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { useAuth } from '../../contexts/AuthContext';
+import { auth } from '../../firebase';
+import { useDispatch } from 'react-redux';
+
+const NAV_ITEMS = [
+  {
+    label: 'Find Work',
+    children: [
+      {
+        label: 'Browse Jobs',
+        subLabel: 'Find your next gig',
+        href: '/jobs',
+      },
+      {
+        label: 'Saved Jobs',
+        subLabel: 'View your saved opportunities',
+        href: '/saved-jobs',
+      },
+    ],
+  },
+  {
+    label: 'Find Talent',
+    children: [
+      {
+        label: 'Browse Freelancers',
+        subLabel: 'Find skilled professionals',
+        href: '/freelancers',
+      },
+      {
+        label: 'Post a Job',
+        subLabel: 'Create a new job listing',
+        href: '/jobs/create',
+      },
+    ],
+  },
+  {
+    label: 'Hire Talent',
+    href: '/talent',
+    children: [
+      {
+        label: 'Post a Job',
+        subLabel: 'Find the perfect freelancer',
+        href: '/jobs/create',
+      },
+      {
+        label: 'Browse Talent',
+        subLabel: 'Find skilled professionals',
+        href: '/talent',
+      },
+    ],
+  },
+  {
+    label: 'Resources',
+    href: '#',
+    children: [
+      {
+        label: 'Help Center',
+        subLabel: 'Get support and answers',
+        href: '/help',
+      },
+      {
+        label: 'Blog',
+        subLabel: 'Latest news and updates',
+        href: '/blog',
+      },
+    ],
+  },
+];
+
+// DesktopSubNav component
+const DesktopSubNav = ({ label, href, subLabel }) => {
+  return (
+    <Link
+      as={RouterLink}
+      to={href}
+      role={'group'}
+      display={'block'}
+      p={2}
+      rounded={'md'}
+      _hover={{ bg: useColorModeValue('green.50', 'gray.900') }}
+    >
+      <Stack direction={'row'} align={'center'}>
+        <Box>
+          <Text
+            transition={'all .3s ease'}
+            _groupHover={{ color: 'green.400' }}
+            fontWeight={500}
+          >
+            {label}
+          </Text>
+          <Text fontSize={'sm'}>{subLabel}</Text>
+        </Box>
+        <Flex
+          transition={'all .3s ease'}
+          transform={'translateX(-10px)'}
+          opacity={0}
+          _groupHover={{ opacity: '100%', transform: 'translateX(0)' }}
+          justify={'flex-end'}
+          align={'center'}
+          flex={1}
+        >
+          <Icon color={'green.400'} w={5} h={5} as={ChevronRightIcon} />
+        </Flex>
+      </Stack>
+    </Link>
+  );
+};
+
+// DesktopNav component
+const DesktopNav = () => {
+  return (
+    <Stack direction={'row'} spacing={4}>
+      {NAV_ITEMS.map((navItem) => (
+        <Box key={navItem.label}>
+          <Popover trigger={'hover'} placement={'bottom-start'}>
+            <PopoverTrigger>
+              <Link
+                p={2}
+                href={navItem.href ?? '#'}
+                fontSize={'sm'}
+                fontWeight={500}
+                color={useColorModeValue('gray.600', 'gray.200')}
+                _hover={{
+                  textDecoration: 'none',
+                  color: useColorModeValue('gray.800', 'white'),
+                }}
+              >
+                {navItem.label}
+              </Link>
+            </PopoverTrigger>
+
+            {navItem.children && (
+              <PopoverContent
+                border={0}
+                boxShadow={'xl'}
+                bg={useColorModeValue('white', 'gray.800')}
+                p={4}
+                rounded={'xl'}
+                minW={'sm'}
+              >
+                <Stack>
+                  {navItem.children.map((child) => (
+                    <DesktopSubNav key={child.label} {...child} />
+                  ))}
+                </Stack>
+              </PopoverContent>
+            )}
+          </Popover>
+        </Box>
+      ))}
+    </Stack>
+  );
+};
+
+// MobileNavItem component
+const MobileNavItem = ({ label, children, href, handleProtectedLink, user, loading }) => {
+  const { isOpen, onToggle } = useDisclosure();
+  const navigate = useNavigate();
+
+  const handleClick = (e) => {
+    if (children) {
+      onToggle();
+    } else if (href) {
+      // For protected routes, check authentication
+      if (!user && !loading && (href.startsWith('/jobs') || href.startsWith('/dashboard'))) {
+        e.preventDefault();
+        handleProtectedLink(e, href);
+      } else {
+        navigate(href);
+      }
+    }
+  };
+
+  return (
+    <Stack spacing={4} onClick={handleClick}>
+      <Flex
+        py={2}
+        justify={'space-between'}
+        align={'center'}
+        _hover={{
+          textDecoration: 'none',
+        }}
+      >
+        <Text
+          fontWeight={600}
+          color={useColorModeValue('gray.600', 'gray.200')}
+        >
+          {label}
+        </Text>
+        {children && (
+          <Icon
+            as={ChevronDownIcon}
+            transition={'all .25s ease-in-out'}
+            transform={isOpen ? 'rotate(180deg)' : ''}
+            w={6}
+            h={6}
+          />
+        )}
+      </Flex>
+
+      <Collapse in={isOpen} animateOpacity style={{ marginTop: '0!important' }}>
+        <Stack
+          mt={2}
+          pl={4}
+          borderLeft={1}
+          borderStyle={'solid'}
+          borderColor={useColorModeValue('gray.200', 'gray.700')}
+          align={'start'}
+        >
+          {children &&
+            children.map((child) => (
+              <Link 
+                key={child.label} 
+                py={2} 
+                onClick={(e) => handleProtectedLink(e, child.href)}
+                color={useColorModeValue('gray.600', 'gray.200')}
+                _hover={{
+                  color: useColorModeValue('gray.800', 'white'),
+                  textDecoration: 'none'
+                }}
+              >
+                {child.label}
+              </Link>
+            ))}
+        </Stack>
+      </Collapse>
+    </Stack>
+  );
+};
+
+// MobileNav component
+const MobileNav = ({ user, loading, openAuthPopup }) => {
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await auth.signOut();
+      navigate('/');
+      toast({
+        title: 'Logged out',
+        description: 'You have been successfully logged out',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to log out',
+        status: 'error',
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  };
+
+  // Handler for protected navigation links in mobile view
+  const handleProtectedLink = (e, path) => {
+    if (!user && !loading) {
+      e.preventDefault();
+      openAuthPopup();
+      return false;
+    } else {
+      navigate(path);
+      return true;
+    }
+  };
+
+  return (
+    <Stack bg={useColorModeValue('white', 'gray.800')} p={4} display={{ md: 'none' }}>
+      {NAV_ITEMS.map((navItem) => (
+        <MobileNavItem 
+          key={navItem.label} 
+          {...navItem} 
+          handleProtectedLink={handleProtectedLink} 
+          user={user} 
+          loading={loading} 
+        />
+      ))}
+      
+      {/* Mobile Auth Buttons */}
+      {!user ? (
+        <Flex direction="column" gap={3} mt={3}>
+          <Button
+            as={RouterLink}
+            to="/login"
+            size="md"
+            variant="outline"
+            colorScheme="green"
+            borderRadius="md"
+            fontWeight="medium"
+            w="full"
+          >
+            Login
+          </Button>
+          <Button
+            as={RouterLink}
+            to="/register?role=client"
+            size="md"
+            colorScheme="blue"
+            borderRadius="md"
+            fontWeight="bold"
+            w="full"
+            leftIcon={<FaBriefcase />}
+          >
+            Sign Up as Client
+          </Button>
+          <Button
+            as={RouterLink}
+            to="/register?role=freelancer"
+            size="md"
+            colorScheme="green"
+            borderRadius="md"
+            fontWeight="bold"
+            w="full"
+            leftIcon={<FaLaptopCode />}
+          >
+            Sign Up as Freelancer
+          </Button>
+        </Flex>
+      ) : (
+        <Flex direction="column" gap={3} mt={3}>
+          <Button
+            onClick={(e) => handleProtectedLink(e, '/dashboard')}
+            size="md"
+            variant="outline"
+            colorScheme="green"
+            borderRadius="md"
+            fontWeight="medium"
+            w="full"
+            leftIcon={<Icon as={FaUser} />}
+          >
+            Dashboard
+          </Button>
+          <Button
+            onClick={handleLogout}
+            size="md"
+            colorScheme="red"
+            variant="outline"
+            borderRadius="md"
+            fontWeight="medium"
+            w="full"
+          >
+            Logout
+          </Button>
+        </Flex>
+      )}
+    </Stack>
+  );
+};
+
+// Main Navbar component
+const Navbar = () => {
+  const { isOpen: isMenuOpen, onToggle: onMenuToggle } = useDisclosure();
+  const [user, loading] = useAuthState(auth);
+  const { openAuthPopup } = useAuth();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { colorMode, toggleColorMode } = useColorMode();
+  const [searchQuery, setSearchQuery] = useState('');
+  const toast = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await auth.signOut();
+      navigate('/');
+      toast({
+        title: 'Logged out',
+        description: 'You have been successfully logged out',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to log out',
+        status: 'error',
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  };
+
+  // Handler for protected navigation links
+  const handleProtectedLink = (e, path) => {
+    if (!user && !loading) {
+      e.preventDefault();
+      openAuthPopup();
+      return false;
+    } else {
+      navigate(path);
+      return true;
+    }
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
+  return (
+    <Box
+      px={4}
+      position="sticky"
+      top={0}
+      zIndex={1000}
+      bg="white"
+      boxShadow="sm"
+      borderBottom="1px solid #e5e5e5"
+    >
+      <Flex h={16} alignItems="center" justifyContent="space-between" gap={4}>
+        {/* Logo */}
+        <Box minW="180px">
+          <Text
+            as={RouterLink}
+            to="/"
+            fontFamily="heading"
+            fontSize="2xl"
+            fontWeight="bold"
+            color="#1dbf73"
+            letterSpacing="-1px"
+            _hover={{ textDecoration: 'none', color: '#13a463' }}
+          >
+            fiine <span style={{ color: '#404145' }}>lancing</span>
+          </Text>
+        </Box>
+
+        {/* Center Search Bar */}
+        <Flex
+          flex={1}
+          justifyContent="center"
+          alignItems="center"
+          display={{ base: 'none', md: 'flex' }}
+        >
+          <form onSubmit={handleSearch} style={{ width: '100%', maxWidth: '600px' }}>
+            <InputGroup size="md">
+              <Input
+                placeholder="Search for services..."
+                borderRadius="full"
+                borderColor="gray.300"
+                _focus={{ borderColor: '#1dbf73', boxShadow: '0 0 0 1px #1dbf73' }}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <InputRightElement width="4.5rem">
+                <Button
+                  h="1.75rem"
+                  size="sm"
+                  colorScheme="green"
+                  type="submit"
+                  borderRadius="full"
+                  mr={1}
+                >
+                  <SearchIcon />
+                </Button>
+              </InputRightElement>
+            </InputGroup>
+          </form>
+        </Flex>
+
+        {/* Right Side */}
+        <Flex alignItems="center" gap={{ base: 2, md: 3 }}>
+          {/* Mobile Toggle Button */}
+          <IconButton
+            display={{ base: 'flex', md: 'none' }}
+            onClick={onMenuToggle}
+            icon={
+              isMenuOpen ? <CloseIcon w={3} h={3} /> : <HamburgerIcon w={5} h={5} />
+            }
+            variant="ghost"
+            aria-label="Toggle Navigation"
+          />
+
+          {/* Desktop Nav Links */}
+          <Flex gap={2} display={{ base: 'none', md: 'flex' }}>
+            <Text
+              as={RouterLink}
+              to="/gigs"
+              fontSize="sm"
+              fontWeight="medium"
+              color="#404145"
+              cursor="pointer"
+              px={3}
+              _hover={{ color: '#1dbf73', textDecoration: 'underline' }}
+              transition="color 0.2s"
+            >
+              Gigs
+            </Text>
+            <Text
+              as="span"
+              fontSize="sm"
+              fontWeight="medium"
+              color="#404145"
+              cursor="pointer"
+              px={3}
+              _hover={{ color: '#1dbf73', textDecoration: 'underline' }}
+              transition="color 0.2s"
+              onClick={(e) => handleProtectedLink(e, '/jobs')}
+            >
+              Jobs
+            </Text>
+            <Text
+              as="span"
+              fontSize="sm"
+              fontWeight="medium"
+              color="#404145"
+              cursor="pointer"
+              px={3}
+              _hover={{ color: '#1dbf73', textDecoration: 'underline' }}
+              transition="color 0.2s"
+              onClick={(e) => handleProtectedLink(e, '/explore')}
+            >
+              Explore
+            </Text>
+            {/* Auth Buttons */}
+            {!user && (
+              <Flex gap={2} display={{ base: 'none', md: 'flex' }}>
+                <Text
+                  as={RouterLink}
+                  to="/login"
+                  fontSize="sm"
+                  fontWeight="medium"
+                  color="#404145"
+                  cursor="pointer"
+                  px={3}
+                  _hover={{ color: '#1dbf73', textDecoration: 'underline' }}
+                  transition="color 0.2s"
+                  display="flex"
+                  alignItems="center"
+                >
+                  Login
+                </Text>
+                <Menu closeOnSelect>
+                  <MenuButton
+                    as={Button}
+                    size="sm"
+                    colorScheme="green"
+                    borderRadius="full"
+                    fontWeight="bold"
+                    px={5}
+                    _hover={{ bg: '#13a463', transform: 'translateY(-1px)' }}
+                    _active={{ transform: 'translateY(0)' }}
+                    transition="all 0.2s"
+                    rightIcon={<ChevronDownIcon />}
+                  >
+                    Sign Up
+                  </MenuButton>
+                  <MenuList zIndex={2}>
+                    <MenuItem 
+                      as={RouterLink} 
+                      to="/register?role=client"
+                      icon={<Icon as={FaBriefcase} color="blue.600" />}
+                    >
+                      Sign Up as Client
+                    </MenuItem>
+                    <MenuItem 
+                      as={RouterLink} 
+                      to="/register?role=freelancer"
+                      icon={<Icon as={FaLaptopCode} color="green.600" />}
+                    >
+                      Sign Up as Freelancer
+                    </MenuItem>
+                  </MenuList>
+                </Menu>
+              </Flex>
+            )}
+            {user && (
+              <Menu>
+                <MenuButton
+                  as={Avatar}
+                  size="sm"
+                  name={user.displayName || 'User'}
+                  src={user.photoURL}
+                  cursor="pointer"
+                />
+                <MenuList>
+                  <MenuItem as={RouterLink} to="/dashboard">Dashboard</MenuItem>
+                  <MenuItem as={RouterLink} to="/profile">Profile</MenuItem>
+                  <MenuDivider />
+                  <MenuItem onClick={handleLogout}>Logout</MenuItem>
+                </MenuList>
+              </Menu>
+            )}
+          </Flex>
+        </Flex>
+      </Flex>
+
+      <Collapse in={isMenuOpen} animateOpacity>
+        <MobileNav user={user} loading={loading} openAuthPopup={openAuthPopup} />
+      </Collapse>
+    </Box>
+  );
+};
+
+export default Navbar;

@@ -1,0 +1,150 @@
+import React, { useState } from 'react';
+import {
+  Box,
+  Container,
+  Heading,
+  Text,
+  Button,
+  Flex,
+  VStack,
+  HStack,
+  Tag,
+  TagLabel,
+  Divider,
+  Avatar,
+  useColorModeValue,
+  Grid,
+} from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
+
+const JobPage = () => {
+  const navigate = useNavigate();
+  const [isClient, setIsClient] = useState(true);
+  
+  // Simple hardcoded jobs that will always display
+  const jobs = [
+    {
+      id: 'sample1',
+      title: 'Frontend Developer',
+      description: 'We are looking for a skilled frontend developer proficient in React.js to join our team.',
+      skills: ['React', 'JavaScript', 'HTML/CSS'],
+      budget: 5000,
+      deadline: '2025-06-15',
+      postedDate: '2025-05-12',
+      client: {
+        name: 'Tech Solutions Inc.',
+        rating: 4.8
+      }
+    },
+    {
+      id: 'sample2',
+      title: 'Backend Developer',
+      description: 'Seeking a Node.js developer with experience in building RESTful APIs and working with databases.',
+      skills: ['Node.js', 'Express', 'MongoDB'],
+      budget: 6000,
+      deadline: '2025-06-20',
+      postedDate: '2025-05-10',
+      client: {
+        name: 'Digital Creations',
+        rating: 4.5
+      }
+    },
+    {
+      id: 'sample3',
+      title: 'Fullstack Developer',
+      description: 'Looking for a full stack developer who can work on both frontend and backend technologies.',
+      skills: ['React', 'Node.js', 'Express', 'MongoDB'],
+      budget: 7000,
+      deadline: '2025-06-25',
+      postedDate: '2025-05-14',
+      client: {
+        name: 'Innovative Apps',
+        rating: 4.9
+      }
+    },
+  ];
+
+  return (
+    <Container maxW="container.xl" py={8}>
+      <Box mb={8}>
+        <Heading as="h1" size="xl" mb={2}>Available Jobs</Heading>
+        <Text color="gray.600">Find your next opportunity</Text>
+      </Box>
+
+      <Flex justify="space-between" mb={6}>
+        <HStack spacing={4}>
+          <Button
+            colorScheme="blue"
+            variant={isClient ? "solid" : "outline"}
+            onClick={() => setIsClient(true)}
+          >
+            Client View
+          </Button>
+          <Button
+            colorScheme="blue"
+            variant={!isClient ? "solid" : "outline"}
+            onClick={() => setIsClient(false)}
+          >
+            Freelancer View
+          </Button>
+        </HStack>
+        <Button colorScheme="green" onClick={() => alert('Post a job feature coming soon!')}>
+          Post a Job
+        </Button>
+      </Flex>
+
+      <Grid templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }} gap={6}>
+        {jobs.map((job) => (
+          <Box
+            key={job.id}
+            p={5}
+            borderWidth="1px"
+            borderRadius="lg"
+            boxShadow="md"
+            bg="white"
+          >
+            <Heading as="h3" size="md" mb={2}>{job.title}</Heading>
+            <Text color="gray.600" mb={3} noOfLines={2}>{job.description}</Text>
+            
+            <Flex wrap="wrap" gap={2} mb={3}>
+              {job.skills.map((skill) => (
+                <Tag key={skill} colorScheme="blue" size="sm">
+                  <TagLabel>{skill}</TagLabel>
+                </Tag>
+              ))}
+            </Flex>
+            
+            <Text fontWeight="bold" mb={2}>Budget: ${job.budget}</Text>
+            <Text mb={3}>Deadline: {job.deadline}</Text>
+            
+            <Divider my={3} />
+            
+            <Flex justify="space-between" align="center">
+              <HStack>
+                <Avatar size="sm" name={job.client.name} />
+                <Box>
+                  <Text fontWeight="medium" fontSize="sm">{job.client.name}</Text>
+                  <Text fontSize="xs" color="gray.500">
+                    {job.client.rating ? `${job.client.rating} ★` : 'New Client'}
+                  </Text>
+                </Box>
+              </HStack>
+              
+              {!isClient && (
+                <Button
+                  colorScheme="green"
+                  size="sm"
+                  onClick={() => navigate(`/messages?client=${job.id}`)}
+                >
+                  Contact Client
+                </Button>
+              )}
+            </Flex>
+          </Box>
+        ))}
+      </Grid>
+    </Container>
+  );
+};
+
+export default JobPage;
